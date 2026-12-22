@@ -1,0 +1,82 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>여는 중…</title>
+<style>
+  :root { --bg:#0b0d10; --surface:rgba(255,255,255,.025); --ink:#eef1f5; --sub:#9aa4b2; --faint:#5f6977; --line:rgba(255,255,255,.08); --grid:rgba(255,255,255,.08);
+          --accent:#7cc4ff; --accent2:#a78bfa; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+         font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif; -webkit-font-smoothing:antialiased; word-break:keep-all;
+         background-image:
+           radial-gradient(700px 420px at 85% -5%, rgba(124,196,255,.13), transparent 70%),
+           radial-gradient(600px 380px at 0% 30%, rgba(167,139,250,.08), transparent 70%),
+           linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+         background-size:auto, auto, 48px 48px, 48px 48px; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 0%, transparent 40%, var(--bg) 85%); }
+  main { position:relative; max-width:960px; margin:0 auto; padding:clamp(56px,10vw,112px) 24px 64px; }
+  header { display:grid; gap:16px; margin-bottom:clamp(40px,6vw,64px); }
+  .eyebrow { display:inline-flex; width:fit-content; align-items:center; gap:8px; margin:0; padding:6px 12px; border:1px solid var(--line); border-radius:999px;
+             background:var(--surface); color:var(--accent); font:500 11.5px/1 ui-monospace,'SF Mono',Menlo,monospace; letter-spacing:.12em; }
+  .eyebrow::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
+  h1 { margin:0; font-size:clamp(36px,6.5vw,60px); line-height:1.08; letter-spacing:-.04em; font-weight:700;
+       background:linear-gradient(180deg, #fff 45%, #d3dcea); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lede { margin:0; max-width:34em; color:var(--sub); font-size:clamp(15px,1.8vw,17px); line-height:1.65; }
+  .note { margin:0; color:var(--faint); font-size:13px; line-height:1.6; }
+  ol { list-style:none; margin:0; padding:0; display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 410px), 1fr)); counter-reset:n; }
+  li { counter-increment:n; display:flex; }
+  a { position:relative; flex:1; display:grid; grid-template-rows:auto auto 1fr auto; gap:10px; padding:24px 24px 20px; border:1px solid var(--line);
+      border-radius:14px; background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); backdrop-filter:blur(6px);
+      color:inherit; text-decoration:none; transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  a::before { content:counter(n, decimal-leading-zero); color:var(--faint); font:500 12px/1 ui-monospace,'SF Mono',Menlo,monospace; }
+  a::after { content:"↗"; position:absolute; top:20px; right:22px; color:var(--faint); transition:color .2s ease, transform .2s ease; }
+  a:hover { border-color:rgba(124,196,255,.45); transform:translateY(-2px); box-shadow:0 0 0 1px rgba(124,196,255,.15), 0 12px 40px -12px rgba(124,196,255,.25); }
+  a:hover::after { color:var(--accent); transform:translate(2px,-2px); }
+  a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+  strong { font-size:19px; letter-spacing:-.02em; padding-right:24px; }
+  span { color:var(--sub); font-size:14.5px; line-height:1.6; }
+  small { margin-top:6px; padding-top:14px; border-top:1px solid var(--line); color:var(--accent); opacity:.8; font:12px/1 ui-monospace,'SF Mono',Menlo,monospace; }
+  footer { margin-top:48px; color:var(--faint); font-size:12.5px; }
+  @media (prefers-reduced-motion: reduce) { a, a::after { transition:none; } a:hover { transform:none; } }
+</style>
+<style>
+  .wait { min-height:100vh; display:grid; place-content:center; gap:18px; text-align:center; padding:24px; }
+  .spin { width:28px; height:28px; margin:0 auto; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:r 1s linear infinite; }
+  @keyframes r { to { transform:rotate(360deg); } }
+  .wait p { margin:0; color:var(--sub); font-size:15px; line-height:1.6; }
+  .wait small { color:var(--faint); font-size:13px; }
+  .wait a { color:var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
+</style></head>
+<body><main class="wait">
+  <div class="spin" aria-hidden="true"></div>
+  <p id="msg">잠시만요, 서버를 깨우는 중이에요.</p>
+  <small id="sub">무료 서버라 오래 쉬었다면 최대 1분 정도 걸려요.</small>
+</main>
+<script>
+  // 잠든 Render 서버는 첫 요청에 바로 502를 주고, 그다음 요청은 깨어날 때까지 붙잡았다가 응답한다.
+  // 그래서 "첫 요청 → 다음 요청이 끝날 때까지 기다리기 → 이동" 순서로 연다.
+  var apps = {
+    'about-me': 'https://about-me-5qkq.onrender.com/',
+    'eodijjeum': 'https://eodijjeum.onrender.com/',
+    'ai-discussion': 'https://ai-discussion.onrender.com/'
+  };
+  var to = apps[new URLSearchParams(location.search).get('to')];
+  if (!to) location.replace('/');
+  function ping() {
+    var t = Date.now();
+    return fetch(to, { mode: 'no-cors', cache: 'no-store' }).catch(function () {}).then(function () { return Date.now() - t; });
+  }
+  var go = function () { location.replace(to); };
+  var start = Date.now();
+  setTimeout(function () { document.getElementById('sub').innerHTML = '오래 걸리면 <a href="' + to + '">여기를 눌러 바로 열기</a>'; }, 30000);
+  setTimeout(go, 90000);
+  (async function () {
+    await ping();                       // 깨우기(잠들어 있었다면 바로 502)
+    for (var i = 0; i < 30; i++) {
+      var d = await ping();             // 깨어날 때까지 붙잡혔다가 돌아온다
+      if (d > 1500) { await ping(); return go(); }   // 붙잡혔었다면 이제 준비됨
+      if (i >= 1) return go();          // 연달아 빠르면 이미 깨어 있음
+      await new Promise(function (r) { setTimeout(r, 1000); });
+    }
+    go();
+  })();
+</script>
+</body></html>
